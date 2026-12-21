@@ -35,9 +35,7 @@
     font-size: 0.78rem; padding: 4px 10px; border-radius: 999px;
     background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
   }
-  .stepper {
-    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
-  }
+  .stepper { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .step {
     padding: 6px 12px; border-radius: 8px; font-size: 0.82rem;
     background: var(--panel); border: 1px solid var(--border); color: var(--muted);
@@ -85,6 +83,7 @@
   }
   .tag.auto { border-color: var(--gold); color: #fcd34d; }
   .tag.wc { border-color: var(--accent-2); color: #7dd3fc; }
+  .tag.newbie { border-color: var(--ok); color: #86efac; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
   .match {
     background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
@@ -101,7 +100,7 @@
   label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); margin-left: auto; }
   input.name-edit {
     background: transparent; border: 1px solid transparent; color: var(--text);
-    padding: 2px 6px; border-radius: 6px; width: 150px; font-size: 0.86rem;
+    padding: 2px 6px; border-radius: 6px; width: 165px; font-size: 0.86rem;
   }
   input.name-edit:focus { outline: none; border-color: var(--accent-2); background: var(--panel-2); }
 </style>
@@ -111,7 +110,7 @@
   <header>
     <div>
       <h1>#VRINGBOX シミュレーター（16名版）</h1>
-      <div class="sub">RIVALバッチElo / S#2以降スネークブロック / KNOCKOUT残り上位4名2試合制 / 案② CLIMAX</div>
+      <div class="sub">RIVALバッチElo / ソフトリセット(0.5) / 下位2名入替 / スネークブロック / KNOCKOUT残り上位4名2試合制</div>
     </div>
     <span class="badge" id="seasonBadge">SEASON #1</span>
   </header>
@@ -127,7 +126,7 @@
     <button id="btnKO" disabled>KNOCKOUT判定・実行</button>
     <button id="btnClimax" disabled>CLIMAX実行</button>
     <button id="btnAuto">全自動シミュレート</button>
-    <button class="secondary" id="btnNextSeason" disabled>次シリーズへ（戦績・レート維持）</button>
+    <button class="secondary" id="btnNextSeason" disabled>次シリーズへ（ソフトリセット・2名入替）</button>
     <button id="btnReset">完全リセット（1500）</button>
     <label class="inline"><input type="checkbox" id="autoScrollToggle" checked> 進行時スクロール</label>
   </div>
@@ -210,6 +209,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const BLOCKS = ["A", "B", "C", "D"];
+const SOFT_RESET_FACTOR = 0.5;
+const REPLACE_COUNT = 2;
+
 const DEFAULT_PLAYERS = [
   { id: 1, name: "Fighter 01", block: "A" },
   { id: 2, name: "Fighter 02", block: "A" },
@@ -229,7 +232,12 @@ const DEFAULT_PLAYERS = [
   { id: 16, name: "Fighter 16", block: "D" }
 ];
 
-const BLOCKS = ["A", "B", "C", "D"];
+let nextNewbieSeq = 1;
+let state = createInitialState(1, null, []);
+
+function softResetElo(elo) {
+  return Math.round(1500 + (elo - 1500) * SOFT_RESET_FACTOR);
+}
 
 function assignSnakeBlocks(players) {
   const sorted = players.slice().sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.id - b.id);
@@ -243,35 +251,92 @@ function assignSnakeBlocks(players) {
   return map;
 }
 
-let state = createInitialState(1, null);
+function createInitialState(season, prevPlayers, departedInfo) {
+  let players;
+  let rosterLog = departedInfo || [];
 
-function createInitialState(season, prevPlayers) {
-  const snakeMap = prevPlayers ? assignSnakeBlocks(prevPlayers) : null;
-  const players = DEFAULT_PLAYERS.map(base => {
-    const prev = prevPlayers ? prevPlayers.find(p => p.id === base.id) : null;
-    const startElo = prev ? Math.round(prev.elo) : 1500;
-    const block = snakeMap ? (snakeMap.get(base.id) || base.block) : base.block;
-    return {
+  if (!prevPlayers) {
+    players = DEFAULT_PLAYERS.map(base => ({
       id: base.id,
-      name: prev ? prev.name : base.name,
-      block,
-      startElo,
+      name: base.name,
+      block: base.block,
+      startElo: 1500,
       rivalDelta: 0,
-      rivalElo: startElo,
-      elo: startElo,
-      wins: prev ? prev.wins : 0,
-      losses: prev ? prev.losses : 0,
+      rivalElo: 1500,
+      elo: 1500,
+      wins: 0,
+      losses: 0,
       seasonWins: 0,
       seasonLosses: 0,
       status: "POOL",
       seed: null,
-      stageReached: "-"
-    };
-  });
+      stageReached: "-",
+      isNewbie: false
+    }));
+  } else {
+    const sorted = prevPlayers.slice().sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.id - b.id);
+    const departed = sorted.slice(-REPLACE_COUNT);
+    const departedIds = new Set(departed.map(p => p.id));
+    const retained = sorted.filter(p => !departedIds.has(p.id)).map(p => {
+      const resetElo = softResetElo(p.elo);
+      return {
+        ...p,
+        startElo: resetElo,
+        rivalDelta: 0,
+        rivalElo: resetElo,
+        elo: resetElo,
+        seasonWins: 0,
+        seasonLosses: 0,
+        status: "POOL",
+        seed: null,
+        stageReached: "-",
+        isNewbie: false
+      };
+    });
+
+    const newbies = [];
+    for (let i = 0; i < REPLACE_COUNT; i++) {
+      const seq = nextNewbieSeq++;
+      const newId = 1000 + seq;
+      const newName = "Newbie " + String(seq).padStart(2, "0");
+      newbies.push({
+        id: newId,
+        name: newName,
+        block: "A",
+        startElo: 1500,
+        rivalDelta: 0,
+        rivalElo: 1500,
+        elo: 1500,
+        wins: 0,
+        losses: 0,
+        seasonWins: 0,
+        seasonLosses: 0,
+        status: "POOL",
+        seed: null,
+        stageReached: "-",
+        isNewbie: true
+      });
+    }
+
+    rosterLog = departed.map((d, i) => ({
+      outName: d.name,
+      outElo: Math.round(d.elo),
+      inName: newbies[i].name
+    }));
+
+    const combined = retained.concat(newbies);
+    const snakeMap = assignSnakeBlocks(combined);
+    combined.forEach(p => {
+      p.block = snakeMap.get(p.id) || "A";
+    });
+    players = combined;
+  }
+
   return {
     season,
     phase: "READY",
     players,
+    rosterLog,
     rivalMatches: [],
     koContenders: [],
     playoffMatches: [],
@@ -354,14 +419,7 @@ function runRivalStage() {
         winner.seasonWins += 1;
         loser.seasonLosses += 1;
 
-        matches.push({
-          block,
-          aId: a.id,
-          bId: b.id,
-          winnerId: winner.id,
-          loserId: loser.id,
-          delta
-        });
+        matches.push({ block, aId: a.id, bId: b.id, winnerId: winner.id, loserId: loser.id, delta });
       }
     }
   });
@@ -424,9 +482,7 @@ function resolveTopFourWithPlayoff(candidates, playoffOut) {
       playoffOut.push(m);
       nextRound.push(getPlayer(m.winnerId));
     }
-    if (pool.length % 2 === 1) {
-      nextRound.push(pool[pool.length - 1]);
-    }
+    if (pool.length % 2 === 1) nextRound.push(pool[pool.length - 1]);
     if (nextRound.length <= needed - winners.length) {
       winners.push(...nextRound);
       break;
@@ -522,13 +578,15 @@ function runAutoSimulate() {
 function nextSeason() {
   if (state.phase !== "CLIMAX_DONE") return;
   const prev = state.players.map(p => ({ ...p }));
-  state = createInitialState(state.season + 1, prev);
+  state = createInitialState(state.season + 1, prev, []);
   updateUI();
-  showToast("SEASON #" + state.season + " へ進行（スネークブロック・戦績/レート維持）");
+  const logText = state.rosterLog.map(r => r.outName + "→" + r.inName).join(" / ");
+  showToast("SEASON #" + state.season + " へ進行（入替: " + logText + "）");
 }
 
 function resetAll() {
-  state = createInitialState(1, null);
+  nextNewbieSeq = 1;
+  state = createInitialState(1, null, []);
   updateUI();
   showToast("1500スタートに完全リセットしました");
 }
@@ -544,15 +602,21 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2500);
 }
 
 function updateUI() {
   document.getElementById("seasonBadge").textContent = "SEASON #" + state.season;
   document.getElementById("tableSeasonTag").textContent = "SEASON #" + state.season;
-  document.getElementById("seasonNote").textContent = state.season === 1
-    ? "SEASON #1 は開幕シリーズ（2ndシード・序列決定）として扱います。ダメージ稼ぎやRNGによるタイブレークは行いません。"
-    : "SEASON #" + state.season + " は前シリーズのレート・通算戦績を引き継ぎ、スネーク方式（A→B→C→D→D→C→B→A…）でブロック再編成しています。";
+
+  if (state.season === 1) {
+    document.getElementById("seasonNote").textContent =
+      "SEASON #1 は開幕シリーズ（2ndシード・序列決定）として扱います。ダメージ稼ぎやRNGによるタイブレークは行いません。";
+  } else {
+    const logText = state.rosterLog.map(r => `${r.outName}(${r.outElo}) 離脱 → ${r.inName}(1500) 加入`).join(" / ");
+    document.getElementById("seasonNote").textContent =
+      `SEASON #${state.season}：ソフトリセット(0.5)＋下位2名入替 [${logText}]＋スネークブロック再編成を適用済み。`;
+  }
 
   document.getElementById("step1").className = "step " + (state.phase === "READY" ? "active" : "done");
   document.getElementById("step2").className = "step " + (state.phase === "RIVAL_DONE" ? "active" : (state.phase === "KO_DONE" || state.phase === "CLIMAX_DONE") ? "done" : "");
@@ -567,7 +631,7 @@ function updateUI() {
     READY: "SEASON #" + state.season + " 準備完了。",
     RIVAL_DONE: "RIVAL完了。KNOCKOUT判定・実行を押してください。",
     KO_DONE: "KNOCKOUT完了。CLIMAX実行を押してください。",
-    CLIMAX_DONE: "SEASON #" + state.season + " 全行程完了。「次シリーズへ」で継続できます。"
+    CLIMAX_DONE: "SEASON #" + state.season + " 全行程完了。「次シリーズへ」でソフトリセット＆入替できます。"
   };
   document.getElementById("statusText").textContent = statusMap[state.phase];
 
@@ -581,10 +645,11 @@ function updateUI() {
       : p.status === "WC"
       ? '<span class="tag wc">WC</span> '
       : '';
+    const newTag = p.isNewbie ? ' <span class="tag newbie">NEW</span>' : '';
     return `
       <tr>
         <td>${idx + 1}</td>
-        <td><input class="name-edit" data-id="${p.id}" value="${escapeHtml(p.name)}"></td>
+        <td><input class="name-edit" data-id="${p.id}" value="${escapeHtml(p.name)}">${newTag}</td>
         <td>${p.block}</td>
         <td class="num">${p.startElo}</td>
         <td class="num ${deltaClass}">${deltaStr}</td>
@@ -724,9 +789,9 @@ document.getElementById("btnExportJSON").addEventListener("click", () => {
   downloadFile("vring_season" + state.season + ".json", JSON.stringify(state, null, 2), "application/json");
 });
 document.getElementById("btnExportCSV").addEventListener("click", () => {
-  const header = "id,name,block,startElo,rivalDelta,rivalElo,elo,wins,losses,status,seed,stageReached\n";
+  const header = "id,name,block,startElo,rivalDelta,rivalElo,elo,wins,losses,status,seed,stageReached,isNewbie\n";
   const rows = state.players.map(p =>
-    [p.id, '"' + p.name.replace(/"/g, '""') + '"', p.block, p.startElo, p.rivalDelta, p.rivalElo, Math.round(p.elo), p.wins, p.losses, p.status, p.seed || "", '"' + p.stageReached + '"'].join(",")
+    [p.id, '"' + p.name.replace(/"/g, '""') + '"', p.block, p.startElo, p.rivalDelta, p.rivalElo, Math.round(p.elo), p.wins, p.losses, p.status, p.seed || "", '"' + p.stageReached + '"', p.isNewbie ? 1 : 0].join(",")
   ).join("\n");
   downloadFile("vring_season" + state.season + ".csv", header + rows, "text/csv;charset=utf-8");
 });
