@@ -63,10 +63,15 @@
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base font-black tracking-tight text-white sm:text-xl">16名トーナメントシミュレーター</h1>
-            <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">#VRINGBOX</span>
-            <span class="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-300">K=40 / 初期1500 / RIVAL一括反映</span>
-          </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="stepBadge1" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">1. RIVAL STAGE</span>
+          <span class="text-slate-600">→</span>
+          <span id="stepBadge2" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">2. KNOCKOUT STAGE</span>
+          <span class="text-slate-600">→</span>
+          <span id="stepBadge3" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">3. CLIMAX STAGE</span>
+        </div>
+        <p id="statusText" class="text-sm font-semibold text-slate-200">SEASON #1 準備完了。</p>
+      </div>
           <p class="text-[11px] text-slate-400">試合順バイアスを排したバッチElo・WC境界ノックアウト・案②CLIMAX・マルチシリーズ継続対応</p>
         </div>
       </div>
@@ -192,8 +197,8 @@
     <section id="sectionKnockout" class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-vborder/80 pb-3">
         <div>
-          <h2 class="text-lg font-black text-white">KNOCKOUT STAGE <span class="text-sm font-bold text-amber-300">（WILD CARD境界タイブレーク・K=40）</span></h2>
-          <p id="koReasonText" class="text-xs text-slate-400">RIVAL STAGE完了後にWILD CARD境界の同率を判定します。</p>
+          <h2 class="text-lg font-black text-white">KNOCKOUT STAGE <span class="text-sm font-bold text-amber-300">（残り12名の上位4名・1位vs4位 / 2位vs3位・K=40）</span></h2>
+          <p id="koReasonText" class="text-xs text-slate-400">RIVAL通過4名を除いた残り12人のレート上位4名で2試合を行い、勝者2名がWILD CARD獲得。</p>
         </div>
         <span id="koPatternBadge" class="rounded-lg bg-slate-800 px-3 py-1 text-xs font-black text-slate-300">未判定</span>
       </div>
@@ -201,75 +206,116 @@
         <p class="text-xs text-slate-500">まだ実行されていません。</p>
       </div>
     </section>
+      // Remaining 12 candidates for Wild Card qualifier (sorted by RIVAL final Elo)
+      state.wcCandidates = state.players
+        .filter(p => p.status !== 'AUTO')
+        .sort((a, b) => b.rivalElo - a.rivalElo || b.wins - a.wins || a.id - b.id);
 
-    <!-- Stage 3: CLIMAX STAGE -->
-    <section id="sectionClimax" class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-vborder/80 pb-3">
-        <div>
-          <h2 class="text-lg font-black text-white">CLIMAX STAGE <span class="text-sm font-bold text-sky-300">（案②マッチアップ・K=40）</span></h2>
-          <p id="climaxSubtitle" class="text-xs text-slate-400">MATCH 1: Seed 4 vs WC2 ／ MATCH 2: Seed 3 vs WC1 ／ MATCH 3: Seed 1 vs Seed 2</p>
-        </div>
-        <span id="climaxFramingBadge" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-black text-sky-300">SEASON #1 序列決定シリーズ</span>
-      </div>
-      <div id="climaxContent" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div class="rounded-xl border border-dashed border-vborder p-5 text-center text-xs text-slate-500 md:col-span-3">
-          KNOCKOUT STAGE 完了後に CLIMAX STAGE を実行できます。
-        </div>
-      </div>
-    </section>
-  </main>
+      state.phase = 'RIVAL_DONE';
+      updateUI();
+      if (document.getElementById('autoScrollToggle').checked) {
+        document.getElementById('sectionRival').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      showToast(`SEASON #${state.season} RIVAL STAGE（バッチElo反映済）完了`, '🥊');
+    }
 
-  <!-- Player Name Editor Modal -->
-  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-2xl rounded-2xl border border-vborder bg-vcard p-5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-vborder pb-3">
-        <div>
-          <h3 class="text-base font-black text-white">選手名の編集（16名）</h3>
-          <p class="text-xs text-slate-400">保存すると現在のシリーズをリセットして反映します。</p>
-        </div>
-        <button id="closeEditorBtn" type="button" class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700">✕</button>
-      </div>
-      <div id="editorInputs" class="mt-4 grid max-h-[55vh] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2"></div>
-      <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-vborder pt-3">
-        <button id="restoreDefaultNamesBtn" type="button" class="rounded-xl border border-vborder bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700">
-          デフォルト名に戻す
-        </button>
-        <button id="saveEditorBtn" type="button" class="rounded-xl bg-vred px-4 py-2 text-xs font-black text-white hover:bg-rose-600">
-          保存して反映
-        </button>
-      </div>
-    </div>
-  </div>
+    // Helper: resolve 4th-place boundary tie among remaining 12 players via playoff matches (K=40)
+    function resolveTopFourWithPlayoff(candidates, playoffMatchesOut) {
+      if (candidates.length <= 4) return [...candidates];
 
-  <!-- Toast Message Box (replaces alert) -->
-  <div id="toastBox" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-vgold/60 bg-[#171c2b] px-4 py-3 text-xs font-bold text-white shadow-2xl">
-    <span id="toastIcon" class="mr-1.5">🥊</span>
-    <span id="toastText"></span>
-  </div>
+      const fourthElo = candidates[3].rivalElo;
+      const aboveFourth = candidates.filter(p => p.rivalElo > fourthElo);
+      const tiedAtFourth = candidates.filter(p => p.rivalElo === fourthElo);
+      const needed = 4 - aboveFourth.length;
 
-  <script>
-    const INITIAL_ELO = 1500;
-    const K_FACTOR = 40;
-    const GROUP_NAMES = ['GROUP A', 'GROUP B', 'GROUP C', 'GROUP D'];
-    const DEFAULT_NAMES = [
-      'アキラ', 'カイト', 'レイジ', 'シオン',
-      'ハヤテ', 'レン', 'タクミ', 'ユウキ',
-      'ミナト', 'ケンジ', 'ソウマ', 'ダイキ',
-      'リョウ', 'ナオキ', 'トウマ', 'ショウ'
-    ];
+      if (needed <= 0 || tiedAtFourth.length <= needed) {
+        return candidates.slice(0, 4);
+      }
 
-    let playerNames = [...DEFAULT_NAMES];
-    let state = null;
-    let isAutoRunning = false;
-    let toastTimer = null;
+      // Playoff bracket to pick the exact number of needed slots from tiedAtFourth
+      let pool = [...tiedAtFourth].sort((a, b) => b.wins - a.wins || a.id - b.id);
+      let round = 1;
+      const winners = [];
 
-    function showToast(msg, icon = '🥊') {
-      const box = document.getElementById('toastBox');
-      document.getElementById('toastIcon').textContent = icon;
-      document.getElementById('toastText').textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+      while (pool.length > 1 && winners.length < needed) {
+        const nextRound = [];
+        for (let i = 0; i + 1 < pool.length; i += 2) {
+          const m = simulateMatch(pool[i], pool[i + 1], 'KO', `4位タイPO R${round}-${Math.floor(i / 2) + 1}`);
+          playoffMatchesOut.push(m);
+          nextRound.push(getPlayer(m.winnerId));
+        }
+        if (pool.length % 2 === 1) {
+          nextRound.push(pool[pool.length - 1]);
+        }
+        if (nextRound.length <= needed - winners.length) {
+          winners.push(...nextRound);
+          break;
+        }
+        pool = nextRound;
+        round++;
+      }
+
+      if (winners.length < needed) {
+        const remaining = pool.filter(p => !winners.some(w => w.id === p.id));
+        winners.push(...remaining.slice(0, needed - winners.length));
+      }
+
+      const selected = [...aboveFourth, ...winners.slice(0, needed)];
+      return selected.sort((a, b) => b.rivalElo - a.rivalElo || b.wins - a.wins || a.id - b.id);
+    }
+
+    function runKnockoutStage() {
+      if (state.phase !== 'RIVAL_DONE') return;
+
+      const candidates = [...state.wcCandidates];
+      const fourthElo = candidates[3].rivalElo;
+      const tiedAtFourth = candidates.filter(p => p.rivalElo === fourthElo);
+      const aboveFourth = candidates.filter(p => p.rivalElo > fourthElo);
+      const needed = 4 - aboveFourth.length;
+
+      state.koMatches = [];
+      state.wcWinners = [];
+      state.koContenders = [];
+
+      const playoffMatches = [];
+      const hasBoundaryTie = needed > 0 && tiedAtFourth.length > needed;
+
+      const koFour = resolveTopFourWithPlayoff(candidates, playoffMatches);
+      state.koContenders = koFour;
+
+      if (!hasBoundaryTie) {
+        state.koPattern = 'TOP4_DIRECT';
+        state.koReason = 'RIVAL通過4名を除いた残り12名のレート上位4名で直接対決（1位vs4位 / 2位vs3位・K=40）。';
+      } else {
+        state.koPattern = 'TOP4_PLAYOFF';
+        state.koReason = `4位境界に${tiedAtFourth.length}名同率（RIVAL Elo ${fourthElo}）。プレーオフで上位4名を確定後、1位vs4位 / 2位vs3位を実施。`;
+      }
+
+      const [k1, k2, k3, k4] = koFour;
+      const m1 = simulateMatch(k1, k4, 'KO', 'KO MATCH 1（残り1位 vs 残り4位）');
+      const m2 = simulateMatch(k2, k3, 'KO', 'KO MATCH 2（残り2位 vs 残り3位）');
+      state.koMatches.push(...playoffMatches, m1, m2);
+
+      const w1 = getPlayer(m1.winnerId);
+      const w2 = getPlayer(m2.winnerId);
+      state.wcWinners = [w1, w2];
+
+      const koIds = new Set(koFour.map(p => p.id));
+      state.wcWinners.forEach((p, idx) => {
+        p.status = 'WC';
+        p.stageReached = `S#${state.season} CLIMAX（WC${idx + 1}）`;
+      });
+      state.players.filter(p => p.status === 'GROUP').forEach(p => {
+        p.status = 'ELIM';
+        p.stageReached = koIds.has(p.id) ? 'KO敗退' : 'RIVAL敗退';
+      });
+
+      state.phase = 'KNOCKOUT_DONE';
+      updateUI();
+      if (document.getElementById('autoScrollToggle').checked) {
+        document.getElementById('sectionKnockout').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      showToast(`KNOCKOUT STAGE（1位vs4位 / 2位vs3位）完了`, '⚡');
     }
 
     function formatSigned(n) {
@@ -739,13 +785,24 @@
       }
 
       const labelMap = {
-        STRAIGHT: 'ストレート確定（同率なし）',
-        '4WAY': '4名プレーオフ',
-        '6WAY': '6名変則トーナメント'
+        TOP4_DIRECT: '残り上位4名（1位vs4位 / 2位vs3位）',
+        TOP4_PLAYOFF: '4位タイPO → 残り上位4名（1位vs4位 / 2位vs3位）'
       };
-      badge.textContent = labelMap[state.koPattern];
+      badge.textContent = labelMap[state.koPattern] || state.koPattern;
       badge.className = 'rounded-lg border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-200';
       reason.textContent = state.koReason;
+
+      const contendersHtml = state.koContenders && state.koContenders.length
+        ? `
+          <div class="flex flex-wrap gap-2">
+            ${state.koContenders.map((p, i) => `
+              <span class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200">
+                残り#${i + 1}：${p.name}（RIVAL Elo ${p.rivalElo}）
+              </span>
+            `).join('')}
+          </div>
+        `
+        : '';
 
       const matchesHtml = state.koMatches.length
         ? `<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">${state.koMatches.map(m => `
@@ -769,7 +826,7 @@
           `).join('')}
         </div>
       `;
-      content.innerHTML = wcHtml + matchesHtml;
+      content.innerHTML = contendersHtml + wcHtml + matchesHtml;
     }
 
     function renderClimax() {
