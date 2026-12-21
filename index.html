@@ -1,58 +1,301 @@
-// ... existing code ...
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V-RING 16名トーナメントシミュレーター | #VRINGBOX</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          },
+          colors: {
+            vbg: '#090b10',
+            vcard: '#111520',
+            vcard2: '#161b29',
+            vborder: '#232a3d',
+            vred: '#e11d48',
+            vgold: '#f59e0b',
+            vblue: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090b10;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .gold-glow {
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.18), inset 0 0 24px rgba(245, 158, 11, 0.08);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.35s ease-out forwards;
+    }
+    /* Custom scrollbar for dark UI */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0d1018; }
+    ::-webkit-scrollbar-thumb { background: #262e42; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4766; }
+  </style>
+</head>
+<body class="min-h-screen bg-vbg text-slate-100 antialiased selection:bg-vred/30 selection:text-white">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-vborder/90 bg-vbg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 rounded-xl border border-vred/50 bg-vred/15 px-3 py-1.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-vred animate-pulse"></span>
+          <span class="text-xs font-black tracking-widest text-rose-200">V-RING</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base font-black tracking-tight text-white sm:text-xl">16名トーナメントシミュレーター</h1>
+            <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300">#VRINGBOX</span>
+            <span class="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-300">K=40 / 初期1500 / RIVAL一括反映</span>
+          </div>
+          <p class="text-[11px] text-slate-400">試合順バイアスを排したバッチElo・WC境界ノックアウト・案②CLIMAX・マルチシリーズ継続対応</p>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2">
-        <button id="openEditorBtn" class="rounded-lg border border-vborder bg-vcard px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
-          ✏️ 選手名を編集
-        </button>
-        <span id="seasonBadge" class="rounded-lg border border-vgold/40 bg-vgold/10 px-3 py-2 text-xs font-black text-vgold">
+        <span id="seasonBadge" class="rounded-xl border border-vgold/50 bg-vgold/15 px-3 py-2 text-xs font-black tracking-wider text-vgold">
           SEASON #1
         </span>
-        <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-vborder bg-vcard px-3 py-2 text-xs font-medium text-slate-300">
+        <button id="openEditorBtn" type="button" class="rounded-xl border border-vborder bg-vcard px-3 py-2 text-xs font-bold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800">
+          ✏️ 選手名を編集
+        </button>
+        <label class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-vborder bg-vcard px-3 py-2 text-xs font-medium text-slate-300">
           <input type="checkbox" id="autoScrollToggle" checked class="accent-vred" />
           自動スクロール
         </label>
       </div>
     </div>
   </header>
-// ... existing code ...
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <!-- Control Deck -->
+    <section class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="stepBadge1" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">1. RIVAL STAGE</span>
+            <span class="text-slate-600">→</span>
+            <span id="stepBadge2" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">2. KNOCKOUT STAGE</span>
+            <span class="text-slate-600">→</span>
+            <span id="stepBadge3" class="rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400">3. CLIMAX STAGE</span>
+          </div>
+          <p id="statusText" class="text-sm font-semibold text-slate-200">SEASON #1 準備完了。</p>
+        </div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btnAutoAll" class="rounded-xl border border-vgold/60 bg-vgold/15 px-4 py-2.5 text-sm font-black text-vgold transition hover:bg-vgold/25 disabled:cursor-not-allowed disabled:opacity-40">
+          <button id="btnRunRival" type="button" class="rounded-xl border border-rose-500/60 bg-rose-600/20 px-3.5 py-2.5 text-xs font-black text-rose-200 transition hover:bg-rose-600/35 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
+            🥊 RIVAL実行
+          </button>
+          <button id="btnRunKnockout" type="button" disabled class="rounded-xl border border-amber-500/60 bg-amber-500/20 px-3.5 py-2.5 text-xs font-black text-amber-200 transition hover:bg-amber-500/35 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
+            ⚡ KNOCKOUT判定・実行
+          </button>
+          <button id="btnRunClimax" type="button" disabled class="rounded-xl border border-sky-500/60 bg-sky-500/20 px-3.5 py-2.5 text-xs font-black text-sky-200 transition hover:bg-sky-500/35 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
+            👑 CLIMAX実行
+          </button>
+          <button id="btnAutoAll" type="button" class="rounded-xl border border-vgold/70 bg-vgold/20 px-4 py-2.5 text-xs font-black text-vgold transition hover:bg-vgold/30 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
             ▶ 全自動シミュレート
           </button>
-          <button id="btnNextSeries" disabled class="rounded-xl border border-emerald-500/60 bg-emerald-500/15 px-4 py-2.5 text-sm font-black text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-40">
-            ⏭ 次シリーズへ（戦績・レート維持）
+          <button id="btnNextSeries" type="button" disabled class="rounded-xl border border-emerald-500/60 bg-emerald-500/20 px-4 py-2.5 text-xs font-black text-emerald-200 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm">
+            ⏭ 次シリーズへ
           </button>
-          <button id="btnReset" class="rounded-xl border border-vborder bg-slate-800 px-4 py-2.5 text-sm font-bold text-slate-200 transition hover:bg-slate-700">
-            ↺ 完全リセット（1500に戻す）
+          <button id="btnReset" type="button" class="rounded-xl border border-vborder bg-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-slate-700 sm:text-sm">
+            ↺ 完全リセット
           </button>
         </div>
       </div>
-// ... existing code ...
-      <!-- Champion / Series Outcome Banner (shown after Climax executes) -->
-      <div id="championBanner" class="hidden rounded-2xl border-2 border-vgold bg-gradient-to-r from-[#1f190d] via-[#2b200c] to-[#1f190d] p-6 text-center gold-glow animate-fade-in">
-        <div id="championEyebrow" class="text-xs font-black tracking-[0.3em] text-vgold uppercase">🏆 V-RING SERIES MAIN EVENT WINNER</div>
-        <div id="championName" class="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">---</div>
-        <div id="championStats" class="mt-2 text-sm font-bold text-vgold/90">---</div>
+
+      <!-- Export / Copy Bar -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-vborder/70 pt-3">
+        <div id="seasonNote" class="text-xs text-slate-400">
+          ※ SEASON #1 は開幕シリーズ（2ndシード・序列決定）として扱います。ダメージ稼ぎやRNGによるタイブレークは行いません。
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnCopyDiscord" type="button" disabled class="rounded-lg border border-vborder bg-vcard2 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40">
+            📋 Discord用コピー
+          </button>
+          <button id="btnExportJson" type="button" class="rounded-lg border border-vborder bg-vcard2 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-slate-500">
+            ⬇ JSON出力
+          </button>
+          <button id="btnExportCsv" type="button" class="rounded-lg border border-vborder bg-vcard2 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-slate-500">
+            ⬇ CSV出力
+          </button>
+        </div>
       </div>
-// ... existing code ...
+    </section>
+
+    <!-- Season Outcome Banner -->
+    <section id="championBanner" class="hidden animate-fade-in rounded-2xl border-2 border-vgold bg-gradient-to-r from-[#1e170b] via-[#2b1f0c] to-[#1e170b] p-6 text-center gold-glow">
+      <div id="championEyebrow" class="text-xs font-black tracking-[0.25em] text-vgold uppercase">SEASON #1 MAIN EVENT</div>
+      <div id="championName" class="mt-2 text-3xl font-black tracking-tight text-white sm:text-5xl">---</div>
+      <div id="championStats" class="mt-2 text-sm font-bold text-amber-200/90">---</div>
+    </section>
+
+    <!-- Standings Overview Table -->
+    <section class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-black text-white sm:text-lg">リーグ総合レート＆戦績一覧（16名）</h2>
+          <p class="text-xs text-slate-400">RIVAL STAGEは開始Elo固定で全24試合をバッチ計算し、ステージ終了時に一括反映します。</p>
+        </div>
+        <span id="standingsSeasonTag" class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300">SEASON #1</span>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-vborder/80">
+        <table class="w-full min-w-[680px] text-left text-xs sm:text-sm">
+          <thead class="bg-vcard2 text-[11px] uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-3 py-2.5">順位</th>
+              <th class="px-3 py-2.5">選手名</th>
+              <th class="px-3 py-2.5">ブロック</th>
+              <th class="px-3 py-2.5 text-right">開始Elo</th>
+              <th class="px-3 py-2.5 text-right">RIVAL変動</th>
+              <th class="px-3 py-2.5 text-right">現在Elo</th>
+              <th class="px-3 py-2.5 text-center">通算W-L</th>
+              <th class="px-3 py-2.5">ステータス / 到達</th>
+            </tr>
+          </thead>
+          <tbody id="standingsBody" class="divide-y divide-vborder/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Stage 1: RIVAL STAGE -->
+    <section id="sectionRival" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2 border-l-4 border-vred pl-3">
+        <div>
+          <h2 class="text-lg font-black text-white sm:text-xl">RIVAL STAGE <span class="text-sm font-bold text-slate-400">（4ブロック総当たり・全24試合・バッチElo）</span></h2>
+          <p class="text-xs text-slate-400">各ブロック1位（計4名）がシード1〜4として自動通過。残り12名の上位2名がWILD CARD候補。</p>
+        </div>
+      </div>
+      <div id="rivalGroupsGrid" class="grid grid-cols-1 gap-4 lg:grid-cols-2"></div>
+    </section>
+
+    <!-- Stage 2: KNOCKOUT STAGE -->
+    <section id="sectionKnockout" class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-vborder/80 pb-3">
+        <div>
+          <h2 class="text-lg font-black text-white">KNOCKOUT STAGE <span class="text-sm font-bold text-amber-300">（WILD CARD境界タイブレーク・K=40）</span></h2>
+          <p id="koReasonText" class="text-xs text-slate-400">RIVAL STAGE完了後にWILD CARD境界の同率を判定します。</p>
+        </div>
+        <span id="koPatternBadge" class="rounded-lg bg-slate-800 px-3 py-1 text-xs font-black text-slate-300">未判定</span>
+      </div>
+      <div id="koContent" class="mt-4 space-y-3 text-sm text-slate-300">
+        <p class="text-xs text-slate-500">まだ実行されていません。</p>
+      </div>
+    </section>
+
+    <!-- Stage 3: CLIMAX STAGE -->
+    <section id="sectionClimax" class="rounded-2xl border border-vborder bg-vcard p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-vborder/80 pb-3">
+        <div>
+          <h2 class="text-lg font-black text-white">CLIMAX STAGE <span class="text-sm font-bold text-sky-300">（案②マッチアップ・K=40）</span></h2>
+          <p id="climaxSubtitle" class="text-xs text-slate-400">MATCH 1: Seed 4 vs WC2 ／ MATCH 2: Seed 3 vs WC1 ／ MATCH 3: Seed 1 vs Seed 2</p>
+        </div>
+        <span id="climaxFramingBadge" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-xs font-black text-sky-300">SEASON #1 序列決定シリーズ</span>
+      </div>
+      <div id="climaxContent" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="rounded-xl border border-dashed border-vborder p-5 text-center text-xs text-slate-500 md:col-span-3">
+          KNOCKOUT STAGE 完了後に CLIMAX STAGE を実行できます。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Player Name Editor Modal -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl border border-vborder bg-vcard p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-vborder pb-3">
+        <div>
+          <h3 class="text-base font-black text-white">選手名の編集（16名）</h3>
+          <p class="text-xs text-slate-400">保存すると現在のシリーズをリセットして反映します。</p>
+        </div>
+        <button id="closeEditorBtn" type="button" class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-700">✕</button>
+      </div>
+      <div id="editorInputs" class="mt-4 grid max-h-[55vh] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2"></div>
+      <div class="mt-4 flex flex-wrap justify-end gap-2 border-t border-vborder pt-3">
+        <button id="restoreDefaultNamesBtn" type="button" class="rounded-xl border border-vborder bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700">
+          デフォルト名に戻す
+        </button>
+        <button id="saveEditorBtn" type="button" class="rounded-xl bg-vred px-4 py-2 text-xs font-black text-white hover:bg-rose-600">
+          保存して反映
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message Box (replaces alert) -->
+  <div id="toastBox" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-vgold/60 bg-[#171c2b] px-4 py-3 text-xs font-bold text-white shadow-2xl">
+    <span id="toastIcon" class="mr-1.5">🥊</span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const INITIAL_ELO = 1500;
+    const K_FACTOR = 40;
+    const GROUP_NAMES = ['GROUP A', 'GROUP B', 'GROUP C', 'GROUP D'];
+    const DEFAULT_NAMES = [
+      'アキラ', 'カイト', 'レイジ', 'シオン',
+      'ハヤテ', 'レン', 'タクミ', 'ユウキ',
+      'ミナト', 'ケンジ', 'ソウマ', 'ダイキ',
+      'リョウ', 'ナオキ', 'トウマ', 'ショウ'
+    ];
+
     let playerNames = [...DEFAULT_NAMES];
     let state = null;
     let isAutoRunning = false;
+    let toastTimer = null;
+
+    function showToast(msg, icon = '🥊') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function formatSigned(n) {
+      if (n > 0) return `+${n}`;
+      if (n < 0) return `${n}`;
+      return '±0';
+    }
 
     function createInitialState(prevPlayers = null, seasonNumber = 1) {
       const players = playerNames.map((name, idx) => {
         const prev = prevPlayers ? prevPlayers.find(p => p.id === idx) : null;
+        const startElo = prev ? prev.elo : INITIAL_ELO;
         return {
           id: idx,
-          name: name.trim() || `選手${String(idx + 1).padStart(2, '0')}`,
+          name: (name || '').trim() || `選手${String(idx + 1).padStart(2, '0')}`,
           group: Math.floor(idx / 4),
           groupLabel: GROUP_NAMES[Math.floor(idx / 4)],
-          elo: prev ? prev.elo : INITIAL_ELO,
-          rivalElo: prev ? prev.elo : INITIAL_ELO,
+          startElo,
+          elo: startElo,
+          rivalElo: startElo,
+          rivalDelta: 0,
           wins: prev ? prev.wins : 0,
           losses: prev ? prev.losses : 0,
           groupWins: 0,
           groupLosses: 0,
-          status: 'GROUP', // 'AUTO' | 'WC' | 'ELIM'
+          status: 'GROUP', // 'GROUP' | 'AUTO' | 'WC' | 'ELIM'
           seed: null,
           stageReached: 'RIVAL STAGE'
         };
@@ -64,42 +307,39 @@
         players,
         groupMatches: [[], [], [], []],
         rivalDeltas: {},
-        autoWinners: [], // 4 players ordered by seed 1..4 (RIVAL Elo desc)
-        wcCandidates: [], // remaining 12 ordered by RIVAL Elo desc
+        autoWinners: [],
+        wcCandidates: [],
         koPattern: null, // 'STRAIGHT' | '4WAY' | '6WAY'
         koReason: '',
-        koMatches: [], // array of match records
-        wcWinners: [], // [wc1, wc2]
-        climaxMatches: [], // 3 matches
+        koMatches: [],
+        wcWinners: [],
+        climaxMatches: [],
         seriesWinner: null
       };
     }
 
+    function getPlayer(id) {
+      return state.players.find(p => p.id === id);
+    }
+
     // Elo-weighted match simulation (K=40)
-    // When batchMode=true (RIVAL STAGE), deltas are accumulated against stage-start Elo
-    // so match-order bias is eliminated while preserving expected-win-rate advantage.
+    // batchMode=true uses starting Elo map so match order never biases RIVAL STAGE.
     function simulateMatch(pA, pB, stageLabel, roundLabel = '', batchMode = false, baseEloMap = null) {
       const refA = batchMode && baseEloMap ? baseEloMap[pA.id] : pA.elo;
       const refB = batchMode && baseEloMap ? baseEloMap[pB.id] : pB.elo;
       const expectedA = 1 / (1 + Math.pow(10, (refB - refA) / 400));
       const expectedB = 1 - expectedA;
 
-      // Stronger Elo players are genuinely favored, while upsets remain possible
       const aWins = Math.random() < expectedA;
-      const scoreA = aWins ? 1 : 0;
-      const scoreB = aWins ? 0 : 1;
-
-      const deltaA = Math.round(K_FACTOR * (scoreA - expectedA));
-      const deltaB = Math.round(K_FACTOR * (scoreB - expectedB));
+      const deltaA = Math.round(K_FACTOR * ((aWins ? 1 : 0) - expectedA));
+      const deltaB = Math.round(K_FACTOR * ((aWins ? 0 : 1) - expectedB));
 
       if (batchMode) {
         state.rivalDeltas[pA.id] = (state.rivalDeltas[pA.id] || 0) + deltaA;
         state.rivalDeltas[pB.id] = (state.rivalDeltas[pB.id] || 0) + deltaB;
       } else {
-        const beforeA = pA.elo;
-        const beforeB = pB.elo;
-        pA.elo = beforeA + deltaA;
-        pB.elo = beforeB + deltaB;
+        pA.elo += deltaA;
+        pB.elo += deltaB;
       }
 
       if (aWins) {
@@ -118,9 +358,6 @@
         }
       }
 
-      const beforeDispA = batchMode ? refA : (pA.elo - deltaA);
-      const beforeDispB = batchMode ? refB : (pB.elo - deltaB);
-
       return {
         stageLabel,
         roundLabel,
@@ -129,10 +366,10 @@
         pAName: pA.name,
         pBName: pB.name,
         expectedWinA: Math.round(expectedA * 100),
-        beforeA: beforeDispA,
-        beforeB: beforeDispB,
-        afterA: beforeDispA + deltaA,
-        afterB: beforeDispB + deltaB,
+        beforeA: refA,
+        beforeB: refB,
+        afterA: refA + deltaA,
+        afterB: refB + deltaB,
         diffA: deltaA,
         diffB: deltaB,
         winnerId: aWins ? pA.id : pB.id,
@@ -141,39 +378,45 @@
       };
     }
 
-    function getPlayer(id) {
-      return state.players.find(p => p.id === id);
-    }
-
-    // Stage 1: RIVAL STAGE (4 blocks x 6 matches = 24 matches, batch Elo processing)
     function runRivalStage() {
       if (state.phase !== 'READY') return;
 
       const baseEloMap = {};
       state.players.forEach(p => {
-        baseEloMap[p.id] = p.elo;
+        baseEloMap[p.id] = p.startElo;
         state.rivalDeltas[p.id] = 0;
       });
 
+      const pairings = [
+        [0, 1], [2, 3],
+        [0, 2], [1, 3],
+        [0, 3], [1, 2]
+      ];
+
       for (let g = 0; g < 4; g++) {
         const groupPlayers = state.players.filter(p => p.group === g);
-        const pairings = [
-          [0, 1], [2, 3],
-          [0, 2], [1, 3],
-          [0, 3], [1, 2]
-        ];
         pairings.forEach(([i, j], idx) => {
-          const m = simulateMatch(groupPlayers[i], groupPlayers[j], 'RIVAL', `第${idx + 1}試合`, true, baseEloMap);
-          state.groupMatches[g].push(m);
+          const match = simulateMatch(
+            groupPlayers[i],
+            groupPlayers[j],
+            'RIVAL',
+            `第${idx + 1}試合`,
+            true,
+            baseEloMap
+          );
+          state.groupMatches[g].push(match);
         });
       }
 
-      // Apply batch-calculated Elo deltas at the end of RIVAL STAGE
+      // Batch-apply Elo deltas at stage end
       state.players.forEach(p => {
-        p.elo = baseEloMap[p.id] + (state.rivalDeltas[p.id] || 0);
+        const delta = state.rivalDeltas[p.id] || 0;
+        p.rivalDelta = delta;
+        p.elo = p.startElo + delta;
         p.rivalElo = p.elo;
       });
 
+      // Block 1st place auto-advance (tie-break: groupWins -> rivalElo -> fair random)
       for (let g = 0; g < 4; g++) {
         const groupPlayers = state.players.filter(p => p.group === g);
         const sorted = [...groupPlayers].sort((a, b) => {
@@ -182,18 +425,18 @@
           return Math.random() - 0.5;
         });
         sorted[0].status = 'AUTO';
-        sorted[0].stageReached = `SEASON #${state.season} CLIMAX（自動通過）`;
+        sorted[0].stageReached = `S#${state.season} CLIMAX（自動通過）`;
       }
 
-      // Seeds 1-4: Automatic group winners ordered by RIVAL final Elo
+      // Seeds 1-4 sorted by RIVAL final Elo
       state.autoWinners = state.players
         .filter(p => p.status === 'AUTO')
-        .sort((a, b) => b.rivalElo - a.rivalElo);
-      state.autoWinners.forEach((p, idx) => {
-        p.seed = idx + 1;
+        .sort((a, b) => b.rivalElo - a.rivalElo || Math.random() - 0.5);
+      state.autoWinners.forEach((p, i) => {
+        p.seed = i + 1;
       });
 
-      // Remaining 12 candidates
+      // Remaining 12 candidates for Wild Card
       state.wcCandidates = state.players
         .filter(p => p.status !== 'AUTO')
         .sort((a, b) => b.rivalElo - a.rivalElo);
@@ -203,109 +446,487 @@
       if (document.getElementById('autoScrollToggle').checked) {
         document.getElementById('sectionRival').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      showToast(`SEASON #${state.season} RIVAL STAGE（バッチElo反映済）完了！`, '🥊');
+      showToast(`SEASON #${state.season} RIVAL STAGE（バッチElo反映済）完了`, '🥊');
     }
-// ... existing code ...
-      state.climaxMatches = [m1, m2, m3];
-      state.seriesWinner = getPlayer(m3.winnerId);
-      if (state.season === 1) {
-        state.seriesWinner.stageReached = 'SEASON #1 MAIN勝者（2nd序列リード）';
+
+    function runKnockoutStage() {
+      if (state.phase !== 'RIVAL_DONE') return;
+
+      const candidates = [...state.wcCandidates];
+      const cutElo = candidates[1].rivalElo;
+      const tiedAtCut = candidates.filter(p => p.rivalElo === cutElo);
+      const aboveCut = candidates.filter(p => p.rivalElo > cutElo);
+      const needed = 2 - aboveCut.length;
+
+      state.koMatches = [];
+      state.wcWinners = [];
+
+      if (needed <= 0 || tiedAtCut.length <= needed) {
+        state.koPattern = 'STRAIGHT';
+        state.koReason = 'WC境界の同率なし。RIVAL Elo上位2名がストレートでWILD CARD獲得。';
+        const winners = candidates.slice(0, 2);
+        winners.forEach((p, idx) => {
+          p.status = 'WC';
+          p.stageReached = `S#${state.season} CLIMAX（WC${idx + 1}）`;
+        });
+        state.players.filter(p => p.status === 'GROUP').forEach(p => {
+          p.status = 'ELIM';
+          p.stageReached = 'RIVAL敗退';
+        });
+        state.wcWinners = winners;
+      } else if (tiedAtCut.length <= 4) {
+        state.koPattern = '4WAY';
+        state.koReason = `WC境界に${tiedAtCut.length}名同率（Elo ${cutElo}）。4名プレーオフ（2試合・K=40）で決定。`;
+        const pool = [...tiedAtCut].sort(() => Math.random() - 0.5);
+        while (pool.length < 4) {
+          pool.push(candidates[pool.length]);
+        }
+        const m1 = simulateMatch(pool[0], pool[1], 'KO', 'PO準決勝 1');
+        const m2 = simulateMatch(pool[2], pool[3], 'KO', 'PO準決勝 2');
+        state.koMatches.push(m1, m2);
+        const w1 = getPlayer(m1.winnerId);
+        const w2 = getPlayer(m2.winnerId);
+        state.wcWinners = [w1, w2];
+        [w1, w2].forEach((p, idx) => {
+          p.status = 'WC';
+          p.stageReached = `S#${state.season} CLIMAX（WC${idx + 1}）`;
+        });
+        state.players.filter(p => p.status === 'GROUP').forEach(p => {
+          p.status = 'ELIM';
+          p.stageReached = 'KO敗退';
+        });
       } else {
-        state.seriesWinner.stageReached = `👑 SEASON #${state.season} MAIN勝者`;
+        state.koPattern = '6WAY';
+        state.koReason = `WC境界に${tiedAtCut.length}名同率（Elo ${cutElo}）。6名変則トーナメント（4試合・K=40）で2枠決定。`;
+        const pool = [...tiedAtCut].sort(() => Math.random() - 0.5).slice(0, 6);
+        const s1 = simulateMatch(pool[0], pool[1], 'KO', '6WAY 1回戦 A');
+        const s2 = simulateMatch(pool[2], pool[3], 'KO', '6WAY 1回戦 B');
+        const s3 = simulateMatch(pool[4], pool[5], 'KO', '6WAY 1回戦 C');
+        const finalMatch = simulateMatch(
+          getPlayer(s1.winnerId),
+          getPlayer(s2.winnerId),
+          'KO',
+          '6WAY 決定戦（上位枠）'
+        );
+        state.koMatches.push(s1, s2, s3, finalMatch);
+
+        const topWinner = getPlayer(finalMatch.winnerId);
+        const secondPool = [
+          getPlayer(finalMatch.loserId),
+          getPlayer(s3.winnerId)
+        ].sort((a, b) => b.elo - a.elo || Math.random() - 0.5);
+        const secondWinner = secondPool[0];
+
+        state.wcWinners = [topWinner, secondWinner];
+        [topWinner, secondWinner].forEach((p, idx) => {
+          p.status = 'WC';
+          p.stageReached = `S#${state.season} CLIMAX（WC${idx + 1}）`;
+        });
+        state.players.filter(p => p.status === 'GROUP').forEach(p => {
+          p.status = 'ELIM';
+          p.stageReached = 'KO敗退';
+        });
       }
 
+      state.phase = 'KNOCKOUT_DONE';
+      updateUI();
+      if (document.getElementById('autoScrollToggle').checked) {
+        document.getElementById('sectionKnockout').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      showToast(`KNOCKOUT STAGE（${state.koPattern}）完了`, '⚡');
+    }
+
+    function runClimaxStage() {
+      if (state.phase !== 'KNOCKOUT_DONE') return;
+
+      const [s1, s2, s3, s4] = state.autoWinners;
+      const [wc1, wc2] = state.wcWinners;
+
+      // Option ② matchups
+      const m1 = simulateMatch(s4, wc2, 'CLIMAX', 'MATCH 1（Seed 4 vs WC2）');
+      const m2 = simulateMatch(s3, wc1, 'CLIMAX', 'MATCH 2（Seed 3 vs WC1）');
+      const m3 = simulateMatch(s1, s2, 'CLIMAX', 'MATCH 3（Seed 1 vs Seed 2）');
+
+      state.climaxMatches = [m1, m2, m3];
+      state.seriesWinner = getPlayer(m3.winnerId);
       const runnerUp = getPlayer(m3.loserId);
-      runnerUp.stageReached = `SEASON #${state.season} MAIN 準優勝`;
+
+      if (state.season === 1) {
+        state.seriesWinner.stageReached = 'S#1 MAIN勝者（2nd序列リード）';
+        runnerUp.stageReached = 'S#1 MAIN 準優勝';
+      } else {
+        state.seriesWinner.stageReached = `👑 S#${state.season} MAIN勝者`;
+        runnerUp.stageReached = `S#${state.season} MAIN 準優勝`;
+      }
 
       state.phase = 'CLIMAX_DONE';
       updateUI();
       if (document.getElementById('autoScrollToggle').checked) {
         document.getElementById('sectionClimax').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      const label = state.season === 1
-        ? `SEASON #1 MAIN EVENT 勝者：${state.seriesWinner.name}（次シリーズへ継続可能）`
-        : `👑 SEASON #${state.season} MAIN EVENT 勝者：${state.seriesWinner.name}！`;
-      showToast(label, '🏆');
+      showToast(`SEASON #${state.season} MAIN勝者：${state.seriesWinner.name}`, '👑');
     }
-// ... existing code ...
+
+    async function runAutoAll() {
+      if (isAutoRunning || state.phase === 'CLIMAX_DONE') return;
+      isAutoRunning = true;
+      updateControls();
+
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      if (state.phase === 'READY') {
+        runRivalStage();
+        await wait(450);
+      }
+      if (state.phase === 'RIVAL_DONE') {
+        runKnockoutStage();
+        await wait(450);
+      }
+      if (state.phase === 'KNOCKOUT_DONE') {
+        runClimaxStage();
+      }
+
+      isAutoRunning = false;
+      updateControls();
+    }
+
     function updateControls() {
       const p = state.phase;
       document.getElementById('seasonBadge').textContent = `SEASON #${state.season}`;
+      document.getElementById('standingsSeasonTag').textContent = `SEASON #${state.season}`;
       document.getElementById('btnRunRival').disabled = isAutoRunning || p !== 'READY';
       document.getElementById('btnRunKnockout').disabled = isAutoRunning || p !== 'RIVAL_DONE';
       document.getElementById('btnRunClimax').disabled = isAutoRunning || p !== 'KNOCKOUT_DONE';
       document.getElementById('btnAutoAll').disabled = isAutoRunning || p === 'CLIMAX_DONE';
       document.getElementById('btnNextSeries').disabled = isAutoRunning || p !== 'CLIMAX_DONE';
+      document.getElementById('btnCopyDiscord').disabled = p !== 'CLIMAX_DONE';
 
-      const statusText = document.getElementById('statusText');
       const b1 = document.getElementById('stepBadge1');
       const b2 = document.getElementById('stepBadge2');
       const b3 = document.getElementById('stepBadge3');
+      b1.className = 'rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400';
+      b2.className = 'rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400';
+      b3.className = 'rounded-md bg-slate-800 px-2.5 py-1 font-bold text-slate-400';
 
-      b1.className = 'rounded px-2 py-0.5 font-bold bg-slate-800 text-slate-400';
-      b2.className = 'rounded px-2 py-0.5 font-bold bg-slate-800 text-slate-400';
-      b3.className = 'rounded px-2 py-0.5 font-bold bg-slate-800 text-slate-400';
-
+      const statusText = document.getElementById('statusText');
       if (p === 'READY') {
-        statusText.textContent = `SEASON #${state.season} 準備完了（Elo加重勝率・RIVAL一括計算）。`;
+        statusText.textContent = `SEASON #${state.season} 準備完了（開始Elo固定バッチ計算）。`;
       } else if (p === 'RIVAL_DONE') {
-        statusText.textContent = `SEASON #${state.season} RIVAL完了。次は「KNOCKOUT STAGE 判定・実行」。`;
-        b1.className = 'rounded px-2 py-0.5 font-bold bg-vred text-white';
+        b1.className = 'rounded-md bg-vred px-2.5 py-1 font-bold text-white';
+        statusText.textContent = `SEASON #${state.season} RIVAL完了。次は「KNOCKOUT判定・実行」。`;
       } else if (p === 'KNOCKOUT_DONE') {
-        statusText.textContent = `SEASON #${state.season} CLIMAX進出6名確定。`;
-        b1.className = 'rounded px-2 py-0.5 font-bold bg-vred text-white';
-        b2.className = 'rounded px-2 py-0.5 font-bold bg-amber-600 text-white';
+        b1.className = 'rounded-md bg-vred px-2.5 py-1 font-bold text-white';
+        b2.className = 'rounded-md bg-amber-600 px-2.5 py-1 font-bold text-white';
+        statusText.textContent = `SEASON #${state.season} CLIMAX進出6名確定。次は「CLIMAX実行」。`;
       } else {
-        statusText.textContent = `SEASON #${state.season} 終了！ MAIN勝者：${state.seriesWinner.name}（Elo: ${state.seriesWinner.elo}）— 「次シリーズへ」で戦績・レートを維持したまま続行できます。`;
-        b1.className = 'rounded px-2 py-0.5 font-bold bg-vred text-white';
-        b2.className = 'rounded px-2 py-0.5 font-bold bg-amber-600 text-white';
-        b3.className = 'rounded px-2 py-0.5 font-bold bg-vblue text-white';
+        b1.className = 'rounded-md bg-vred px-2.5 py-1 font-bold text-white';
+        b2.className = 'rounded-md bg-amber-600 px-2.5 py-1 font-bold text-white';
+        b3.className = 'rounded-md bg-sky-600 px-2.5 py-1 font-bold text-white';
+        statusText.textContent = `SEASON #${state.season} 終了！ MAIN勝者：${state.seriesWinner.name}（Elo ${state.seriesWinner.elo}）— 「次シリーズへ」で継続可能。`;
+      }
+
+      const seasonNote = document.getElementById('seasonNote');
+      const climaxBadge = document.getElementById('climaxFramingBadge');
+      if (state.season === 1) {
+        seasonNote.textContent = '※ SEASON #1 は開幕シリーズ（2ndシード・序列決定）として扱います。ダメージ稼ぎやRNGによるタイブレークは行いません。';
+        climaxBadge.textContent = 'SEASON #1 序列決定シリーズ';
+      } else {
+        seasonNote.textContent = `※ SEASON #${state.season} は前シリーズのElo・通算戦績を引き継いでいます。実力差がそのまま反映されます。`;
+        climaxBadge.textContent = `SEASON #${state.season} タイトル戦線`;
       }
     }
-// ... existing code ...
-      const champBanner = document.getElementById('championBanner');
-      if (state.seriesWinner) {
-        champBanner.classList.remove('hidden');
-        const eyebrow = document.getElementById('championEyebrow');
-        eyebrow.textContent = state.season === 1
-          ? '⚡ SEASON #1 CLIMAX MAIN EVENT WINNER // 2ND SERIES SEQUENCE'
-          : `🏆 SEASON #${state.season} V-RING MAIN EVENT WINNER`;
-        document.getElementById('championName').textContent = state.seriesWinner.name;
-        document.getElementById('championStats').textContent = `通算戦績：${state.seriesWinner.wins}勝 ${state.seriesWinner.losses}敗 ／ 現在Elo：${state.seriesWinner.elo}（${formatDiffPlain(state.seriesWinner.elo - INITIAL_ELO)}）`;
-      } else {
-        champBanner.classList.add('hidden');
+
+    function renderStandings() {
+      const tbody = document.getElementById('standingsBody');
+      const sorted = [...state.players].sort((a, b) => b.elo - a.elo || b.wins - a.wins);
+      tbody.innerHTML = sorted.map((p, idx) => {
+        const deltaColor = p.rivalDelta > 0 ? 'text-emerald-400' : p.rivalDelta < 0 ? 'text-rose-400' : 'text-slate-400';
+        const pillClass =
+          p.status === 'AUTO' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' :
+          p.status === 'WC' ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' :
+          p.status === 'ELIM' ? 'bg-slate-800 text-slate-400 border-slate-700' :
+          'bg-slate-800/70 text-slate-300 border-slate-700';
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="px-3 py-2 font-black text-slate-400">#${idx + 1}</td>
+            <td class="px-3 py-2 font-bold text-white">${p.name}${p.seed ? ` <span class="ml-1 rounded bg-vgold/20 px-1.5 py-0.5 text-[10px] text-vgold">SEED ${p.seed}</span>` : ''}</td>
+            <td class="px-3 py-2 text-xs text-slate-400">${p.groupLabel}</td>
+            <td class="px-3 py-2 text-right font-mono text-slate-300">${p.startElo}</td>
+            <td class="px-3 py-2 text-right font-mono font-bold ${deltaColor}">${state.phase === 'READY' ? '-' : formatSigned(p.rivalDelta)}</td>
+            <td class="px-3 py-2 text-right font-mono font-black text-white">${p.elo}</td>
+            <td class="px-3 py-2 text-center font-mono text-slate-200">${p.wins}-${p.losses}</td>
+            <td class="px-3 py-2"><span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${pillClass}">${p.stageReached}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRivalGroups() {
+      const grid = document.getElementById('rivalGroupsGrid');
+      grid.innerHTML = GROUP_NAMES.map((gName, gIdx) => {
+        const players = state.players
+          .filter(p => p.group === gIdx)
+          .sort((a, b) => b.groupWins - a.groupWins || b.rivalElo - a.rivalElo);
+        const matches = state.groupMatches[gIdx] || [];
+
+        const rowsHtml = players.map(p => {
+          const d = state.phase === 'READY' ? '-' : formatSigned(p.rivalDelta);
+          const dColor = p.rivalDelta > 0 ? 'text-emerald-400' : p.rivalDelta < 0 ? 'text-rose-400' : 'text-slate-400';
+          const badge = p.status === 'AUTO'
+            ? `<span class="rounded bg-vgold/20 px-2 py-0.5 text-[10px] font-black text-vgold">自動通過 #${p.seed}</span>`
+            : p.status === 'WC'
+              ? `<span class="rounded bg-sky-500/20 px-2 py-0.5 text-[10px] font-black text-sky-300">WC進出</span>`
+              : `<span class="text-slate-500">-</span>`;
+
+          return `
+            <tr class="border-b border-vborder/50 last:border-none">
+              <td class="py-2 font-bold text-white">${p.name}</td>
+              <td class="py-2 text-center font-mono text-slate-200">${p.groupWins}-${p.groupLosses}</td>
+              <td class="py-2 text-right font-mono text-slate-400">${p.startElo}</td>
+              <td class="py-2 text-right font-mono font-bold ${dColor}">${d}</td>
+              <td class="py-2 text-right font-mono font-black text-white">${p.rivalElo}</td>
+              <td class="py-2 text-right">${badge}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const logsHtml = matches.length
+          ? matches.map(m => `
+              <div class="flex items-center justify-between rounded-lg bg-vbg/80 px-2.5 py-1.5 text-[11px] border border-vborder/60">
+                <span class="${m.winnerId === m.pAId ? 'font-bold text-emerald-300' : 'text-slate-400'}">${m.pAName} (${formatSigned(m.diffA)})</span>
+                <span class="text-slate-500">vs</span>
+                <span class="${m.winnerId === m.pBId ? 'font-bold text-emerald-300' : 'text-slate-400'}">${m.pBName} (${formatSigned(m.diffB)})</span>
+              </div>
+            `).join('')
+          : `<p class="text-[11px] text-slate-500">未実行</p>`;
+
+        return `
+          <div class="rounded-2xl border border-vborder bg-vcard p-4">
+            <div class="mb-2 flex items-center justify-between">
+              <h3 class="text-sm font-black tracking-wider text-white">${gName}</h3>
+              <span class="text-[11px] text-slate-400">4選手・総当たり</span>
+            </div>
+            <table class="w-full text-xs">
+              <thead class="text-[10px] text-slate-400 border-b border-vborder">
+                <tr>
+                  <th class="pb-1.5 text-left">選手</th>
+                  <th class="pb-1.5 text-center">勝敗</th>
+                  <th class="pb-1.5 text-right">開始</th>
+                  <th class="pb-1.5 text-right">変動</th>
+                  <th class="pb-1.5 text-right">終了Elo</th>
+                  <th class="pb-1.5 text-right">判定</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">${logsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderKnockout() {
+      const badge = document.getElementById('koPatternBadge');
+      const reason = document.getElementById('koReasonText');
+      const content = document.getElementById('koContent');
+
+      if (!state.koPattern) {
+        badge.textContent = '未判定';
+        badge.className = 'rounded-lg bg-slate-800 px-3 py-1 text-xs font-black text-slate-300';
+        reason.textContent = 'RIVAL STAGE完了後にWILD CARD境界の同率を判定します。';
+        content.innerHTML = '<p class="text-xs text-slate-500">まだ実行されていません。</p>';
+        return;
       }
-// ... existing code ...
+
+      const labelMap = {
+        STRAIGHT: 'ストレート確定（同率なし）',
+        '4WAY': '4名プレーオフ',
+        '6WAY': '6名変則トーナメント'
+      };
+      badge.textContent = labelMap[state.koPattern];
+      badge.className = 'rounded-lg border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs font-black text-amber-200';
+      reason.textContent = state.koReason;
+
+      const matchesHtml = state.koMatches.length
+        ? `<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">${state.koMatches.map(m => `
+            <div class="rounded-xl border border-vborder bg-vbg p-3 text-xs">
+              <div class="text-[10px] font-bold text-amber-300">${m.roundLabel}（K=40）</div>
+              <div class="mt-1 flex items-center justify-between font-bold">
+                <span class="${m.winnerId === m.pAId ? 'text-emerald-300' : 'text-slate-400'}">${m.pAName} (${formatSigned(m.diffA)})</span>
+                <span class="text-slate-600">vs</span>
+                <span class="${m.winnerId === m.pBId ? 'text-emerald-300' : 'text-slate-400'}">${m.pBName} (${formatSigned(m.diffB)})</span>
+              </div>
+            </div>
+          `).join('')}</div>`
+        : '';
+
+      const wcHtml = `
+        <div class="flex flex-wrap gap-2">
+          ${state.wcWinners.map((p, i) => `
+            <span class="rounded-xl border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-black text-sky-200">
+              WC #${i + 1}：${p.name}（Elo ${p.elo}）
+            </span>
+          `).join('')}
+        </div>
+      `;
+      content.innerHTML = wcHtml + matchesHtml;
+    }
+
+    function renderClimax() {
+      const container = document.getElementById('climaxContent');
+      if (!state.climaxMatches.length) {
+        container.innerHTML = '<div class="rounded-xl border border-dashed border-vborder p-5 text-center text-xs text-slate-500 md:col-span-3">KNOCKOUT STAGE 完了後に CLIMAX STAGE を実行できます。</div>';
+        return;
+      }
+
+      container.innerHTML = state.climaxMatches.map((m, idx) => {
+        const isMain = idx === 2;
+        return `
+          <div class="rounded-2xl border ${isMain ? 'border-vgold/80 bg-[#1c160c] gold-glow' : 'border-vborder bg-vbg'} p-4">
+            <div class="text-[11px] font-black ${isMain ? 'text-vgold' : 'text-sky-300'}">${m.roundLabel}</div>
+            <div class="mt-3 space-y-2 text-sm">
+              <div class="flex items-center justify-between rounded-lg bg-black/35 px-3 py-2 ${m.winnerId === m.pAId ? 'border border-emerald-500/50 text-emerald-300 font-black' : 'text-slate-400'}">
+                <span>${m.pAName}</span>
+                <span class="font-mono text-xs">${formatSigned(m.diffA)}</span>
+              </div>
+              <div class="flex items-center justify-between rounded-lg bg-black/35 px-3 py-2 ${m.winnerId === m.pBId ? 'border border-emerald-500/50 text-emerald-300 font-black' : 'text-slate-400'}">
+                <span>${m.pBName}</span>
+                <span class="font-mono text-xs">${formatSigned(m.diffB)}</span>
+              </div>
+            </div>
+            <div class="mt-3 text-xs font-bold text-white">勝者：${m.winnerName}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBanner() {
+      const banner = document.getElementById('championBanner');
+      if (!state.seriesWinner) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      document.getElementById('championEyebrow').textContent = state.season === 1
+        ? '⚡ SEASON #1 CLIMAX MAIN EVENT // 2ND SERIES SEED-SETTING'
+        : `👑 SEASON #${state.season} V-RING MAIN EVENT WINNER`;
+      document.getElementById('championName').textContent = state.seriesWinner.name;
+      document.getElementById('championStats').textContent =
+        `通算戦績：${state.seriesWinner.wins}勝 ${state.seriesWinner.losses}敗 ／ 現在Elo：${state.seriesWinner.elo}（初期比 ${formatSigned(state.seriesWinner.elo - INITIAL_ELO)}）`;
+    }
+
+    function updateUI() {
+      updateControls();
+      renderBanner();
+      renderStandings();
+      renderRivalGroups();
+      renderKnockout();
+      renderClimax();
+    }
+
     function copyDiscordSummary() {
       if (state.phase !== 'CLIMAX_DONE') return;
-      const koLabel = {
-        STRAIGHT: '発生なし（上位2名がストレート確定）',
-        '4WAY': '4名プレーオフ（2試合）',
-        '6WAY': '6名変則トーナメント（4試合）'
-      }[state.koPattern];
-
       const lines = [
-        `◤ #VRINGBOX SEASON #${state.season} シミュレーション結果 ◢`,
-        `・MAIN勝者：${state.seriesWinner.name}（Elo: ${state.seriesWinner.elo} / 通算 ${state.seriesWinner.wins}勝${state.seriesWinner.losses}敗）`,
-        ``,
-        `■ 自動通過（ブロック1位）`,
-        ...state.autoWinners.map((p, i) => `・第${i + 1}シード：${p.name} (${p.groupLabel} / RIVAL Elo: ${p.rivalElo})`),
-        ``,
-        `■ WILD CARD / KNOCKOUT STAGE`,
-        `・判定：${koLabel}`,
-        `・WC1位：${state.wcWinners[0].name} ／ WC2位：${state.wcWinners[1].name}`,
-        ``,
-        `■ CLIMAX STAGE 結果`,
-        ...state.climaxMatches.map(m => `・${m.roundLabel}：${m.pAName} vs ${m.pBName} → 勝者 ${m.winnerName}`)
+        `◤ #VRINGBOX SEASON #${state.season} 結果 ◢`,
+        `・MAIN勝者：${state.seriesWinner.name}（Elo ${state.seriesWinner.elo} / 通算 ${state.seriesWinner.wins}勝${state.seriesWinner.losses}敗）`,
+        '■ 自動通過（ブロック1位）',
+        ...state.autoWinners.map(p => `・SEED ${p.seed}：${p.name} (${p.groupLabel} / RIVAL Elo ${p.rivalElo})`),
+        '■ WILD CARD',
+        ...state.wcWinners.map((p, i) => `・WC #${i + 1}：${p.name} (Elo ${p.elo})`),
+        '■ CLIMAX STAGE',
+        ...state.climaxMatches.map(m => `・${m.roundLabel}：${m.pAName} vs ${m.pBName} → ${m.winnerName}`)
       ];
-// ... existing code ...
+      const text = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Discord用サマリーをコピーしました', '📋');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJson() {
+      downloadFile(
+        `vring_season_${state.season}.json`,
+        JSON.stringify(state, null, 2),
+        'application/json'
+      );
+      showToast('JSONを出力しました', '⬇');
+    }
+
+    function exportCsv() {
+      const header = ['Season', 'Group', 'Name', 'StartElo', 'RivalDelta', 'CurrentElo', 'Wins', 'Losses', 'Seed', 'Status'];
+      const rows = state.players.map(p => [
+        state.season, p.groupLabel, p.name, p.startElo, p.rivalDelta, p.elo, p.wins, p.losses, p.seed || '', p.status
+      ]);
+      const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(`vring_season_${state.season}.csv`, '\uFEFF' + csv, 'text/csv;charset=utf-8;');
+      showToast('CSVを出力しました', '⬇');
+    }
+
+    // Editor Modal
+    const modal = document.getElementById('editorModal');
+    document.getElementById('openEditorBtn').addEventListener('click', () => {
+      const container = document.getElementById('editorInputs');
+      container.innerHTML = playerNames.map((name, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-16 text-[11px] font-bold text-slate-400">${GROUP_NAMES[Math.floor(i / 4)].slice(-1)}-${(i % 4) + 1}</span>
+          <input data-idx="${i}" type="text" value="${name}" class="w-full rounded-lg border border-vborder bg-vbg px-3 py-1.5 text-xs text-white focus:border-vred focus:outline-none" />
+        </div>
+      `).join('');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('closeEditorBtn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('restoreDefaultNamesBtn').addEventListener('click', () => {
+      modal.querySelectorAll('input[data-idx]').forEach(inp => {
+        inp.value = DEFAULT_NAMES[Number(inp.dataset.idx)];
+      });
+    });
+
+    document.getElementById('saveEditorBtn').addEventListener('click', () => {
+      modal.querySelectorAll('input[data-idx]').forEach(inp => {
+        playerNames[Number(inp.dataset.idx)] = inp.value.trim() || DEFAULT_NAMES[Number(inp.dataset.idx)];
+      });
+      isAutoRunning = false;
+      state = createInitialState(null, 1);
+      updateUI();
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      showToast('選手名を保存してSEASON #1から反映しました', '✏️');
+    });
+
+    // Event Bindings
+    document.getElementById('btnRunRival').addEventListener('click', runRivalStage);
+    document.getElementById('btnRunKnockout').addEventListener('click', runKnockoutStage);
+    document.getElementById('btnRunClimax').addEventListener('click', runClimaxStage);
+    document.getElementById('btnAutoAll').addEventListener('click', runAutoAll);
+
     document.getElementById('btnNextSeries').addEventListener('click', () => {
       if (isAutoRunning || state.phase !== 'CLIMAX_DONE') return;
       const nextSeason = state.season + 1;
       state = createInitialState(state.players, nextSeason);
       updateUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`SEASON #${nextSeason} を開始しました（Elo・通算戦績を維持）。`, '⏭');
+      showToast(`SEASON #${nextSeason} を開始（Elo・通算戦績を維持）`, '⏭');
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
@@ -313,6 +934,16 @@
       state = createInitialState(null, 1);
       updateUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('完全リセットしました（SEASON #1・全員1500 Elo）。', '↺');
+      showToast('完全リセットしました（SEASON #1・1500）', '↺');
     });
-// ... existing code ...
+
+    document.getElementById('btnCopyDiscord').addEventListener('click', copyDiscordSummary);
+    document.getElementById('btnExportJson').addEventListener('click', exportJson);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+    // Boot
+    state = createInitialState(null, 1);
+    updateUI();
+  </script>
+</body>
+</html>
