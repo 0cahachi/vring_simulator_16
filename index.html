@@ -111,7 +111,7 @@
   <header>
     <div>
       <h1>#VRINGBOX シミュレーター（16名版）</h1>
-      <div class="sub">RIVALバッチElo / KNOCKOUT残り上位4名2試合制 / 案② CLIMAX / マルチシリーズ対応</div>
+      <div class="sub">RIVALバッチElo / S#2以降スネークブロック / KNOCKOUT残り上位4名2試合制 / 案② CLIMAX</div>
     </div>
     <span class="badge" id="seasonBadge">SEASON #1</span>
   </header>
@@ -229,16 +229,32 @@ const DEFAULT_PLAYERS = [
   { id: 16, name: "Fighter 16", block: "D" }
 ];
 
+const BLOCKS = ["A", "B", "C", "D"];
+
+function assignSnakeBlocks(players) {
+  const sorted = players.slice().sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.id - b.id);
+  const map = new Map();
+  sorted.forEach((p, idx) => {
+    const tier = Math.floor(idx / BLOCKS.length);
+    const pos = idx % BLOCKS.length;
+    const block = tier % 2 === 0 ? BLOCKS[pos] : BLOCKS[BLOCKS.length - 1 - pos];
+    map.set(p.id, block);
+  });
+  return map;
+}
+
 let state = createInitialState(1, null);
 
 function createInitialState(season, prevPlayers) {
+  const snakeMap = prevPlayers ? assignSnakeBlocks(prevPlayers) : null;
   const players = DEFAULT_PLAYERS.map(base => {
     const prev = prevPlayers ? prevPlayers.find(p => p.id === base.id) : null;
     const startElo = prev ? Math.round(prev.elo) : 1500;
+    const block = snakeMap ? (snakeMap.get(base.id) || base.block) : base.block;
     return {
       id: base.id,
       name: prev ? prev.name : base.name,
-      block: base.block,
+      block,
       startElo,
       rivalDelta: 0,
       rivalElo: startElo,
@@ -313,12 +329,11 @@ function runRivalStage() {
     p.stageReached = "RIVAL";
   });
 
-  const blocks = ["A", "B", "C", "D"];
   const batchDeltas = new Map(state.players.map(p => [p.id, 0]));
   const matches = [];
   const kBatch = 20;
 
-  blocks.forEach(block => {
+  BLOCKS.forEach(block => {
     const group = state.players.filter(p => p.block === block);
     for (let i = 0; i < group.length; i++) {
       for (let j = i + 1; j < group.length; j++) {
@@ -359,7 +374,7 @@ function runRivalStage() {
   });
 
   const autoQualifiers = [];
-  blocks.forEach(block => {
+  BLOCKS.forEach(block => {
     const group = state.players
       .filter(p => p.block === block)
       .sort((a, b) => b.rivalElo - a.rivalElo || b.seasonWins - a.seasonWins || a.id - b.id);
@@ -509,7 +524,7 @@ function nextSeason() {
   const prev = state.players.map(p => ({ ...p }));
   state = createInitialState(state.season + 1, prev);
   updateUI();
-  showToast("SEASON #" + state.season + " へ進行（戦績・レート維持）");
+  showToast("SEASON #" + state.season + " へ進行（スネークブロック・戦績/レート維持）");
 }
 
 function resetAll() {
@@ -537,7 +552,7 @@ function updateUI() {
   document.getElementById("tableSeasonTag").textContent = "SEASON #" + state.season;
   document.getElementById("seasonNote").textContent = state.season === 1
     ? "SEASON #1 は開幕シリーズ（2ndシード・序列決定）として扱います。ダメージ稼ぎやRNGによるタイブレークは行いません。"
-    : "SEASON #" + state.season + " は前シリーズのレート・通算戦績を引き継いだ継続シリーズです。";
+    : "SEASON #" + state.season + " は前シリーズのレート・通算戦績を引き継ぎ、スネーク方式（A→B→C→D→D→C→B→A…）でブロック再編成しています。";
 
   document.getElementById("step1").className = "step " + (state.phase === "READY" ? "active" : "done");
   document.getElementById("step2").className = "step " + (state.phase === "RIVAL_DONE" ? "active" : (state.phase === "KO_DONE" || state.phase === "CLIMAX_DONE") ? "done" : "");
